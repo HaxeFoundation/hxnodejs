@@ -26,32 +26,41 @@ class FileInput extends haxe.io.Input {
 
 	override public function readByte():Int {
 		var buf = Buffer.alloc(1);
-		var bytesRead = try {
-			Fs.readSync(fd, buf, 0, 1, pos);
-		} catch (e:Dynamic) {
-			if (e.code == "EOF")
-				throwEof();
-			throw Error.Custom(e);
-		}
-		if (bytesRead == 0)
-			throwEof();
-		pos++;
+		readIntoBuffer(buf, 0, 1);
 		return buf[0];
 	}
 
 	override public function readBytes(s:Bytes, pos:Int, len:Int):Int {
 		var buf = Buffer.hxFromBytes(s);
-		var bytesRead = try {
-			Fs.readSync(fd, buf, pos, len, this.pos);
+		return readIntoBuffer(buf, pos, len);
+	}
+
+	function readIntoBuffer(buf:Buffer, bufPos:Int, len:Int):Int {
+		var readed:Int = -1;
+		try {
+			readed = Fs.readSync(fd, buf, bufPos, len, this.readPosition());
 		} catch (e:Dynamic) {
 			if (e.code == "EOF")
-				throwEof();
-			throw Error.Custom(e);
+				throw new Eof();
+			else
+				throw Error.Custom(e);
 		}
-		if (bytesRead == 0)
-			throwEof();
-		this.pos += bytesRead;
-		return bytesRead;
+
+		if (readed == 0) { // readSync returns 0 when reaches EOF
+			throw new Eof();
+		}
+
+		this.advancePos(readed);
+
+		return readed;
+	}
+
+	function readPosition():Null<Int> {
+		return tell();
+	}
+
+	function advancePos(count:Int):Void {
+		this.pos += count;
 	}
 
 	override public function close():Void {

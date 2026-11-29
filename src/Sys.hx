@@ -105,7 +105,7 @@ class Sys {
 	}
 
 	public static inline function stdin():haxe.io.Input {
-		return new FileInput(0);
+		return new StdinInput(0);
 	}
 
 	public static inline function stdout():haxe.io.Output {
@@ -145,39 +145,8 @@ private class FileOutput extends haxe.io.Output {
 	}
 }
 
-private class FileInput extends haxe.io.Input {
-	var fd:Int;
-
-	public function new(fd:Int) {
-		this.fd = fd;
-	}
-
-	override public function readByte():Int {
-		var buf = Buffer.alloc(1);
-		try {
-			Fs.readSync(fd, buf, 0, 1, null);
-		} catch (e:Dynamic) {
-			if (e.code == "EOF")
-				throw new Eof();
-			else
-				throw Error.Custom(e);
-		}
-		return buf[0];
-	}
-
-	override public function readBytes(s:Bytes, pos:Int, len:Int):Int {
-		var buf = Buffer.hxFromBytes(s);
-		try {
-			return Fs.readSync(fd, buf, pos, len, null);
-		} catch (e:Dynamic) {
-			if (e.code == "EOF")
-				throw new Eof();
-			else
-				throw Error.Custom(e);
-		}
-	}
-
-	override public function close():Void {
-		Fs.closeSync(fd);
+private class StdinInput extends sys.io.FileInput {
+	override function readPosition():Null<Int> { // stdin does not support seek, so return null to read in default position
+		return null;
 	}
 }
